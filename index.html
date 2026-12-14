@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa's Companion Studio — hire the agent, ship the video</title>
+<meta name="description" content="A hireable ASI:One agent that turns a creator's idea into a ready-to-post short-video plan and script.">
+<style>
+  :root{--bg:#0d1b16;--card:#14261e;--ink:#f4efe4;--mut:#b9c4b4;--acc:#e8b84b;--red:#c8433c;--line:#2a4436}
+  *{box-sizing:border-box} body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:860px;margin:0 auto;padding:40px 20px 70px}
+  .tag{display:inline-block;border:1px solid var(--acc);color:var(--acc);border-radius:999px;padding:4px 12px;font-size:13px;letter-spacing:.08em}
+  h1{font-size:44px;line-height:1.08;margin:18px 0 10px} h1 em{color:var(--acc);font-style:normal}
+  .sub{color:var(--mut);font-size:18px;line-height:1.55;max-width:640px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:26px}
+  label{font-size:13px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+  textarea{width:100%;margin-top:8px;background:#0a1510;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:16px;font-family:inherit;min-height:74px}
+  button{background:var(--red);color:#fff;border:0;border-radius:999px;padding:13px 26px;font-size:16px;cursor:pointer;margin-top:14px}
+  button:hover{filter:brightness(1.12)} .ghost{background:transparent;border:1px solid var(--acc);color:var(--acc);margin-left:10px}
+  pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:14px;line-height:1.6;background:#0a1510;border:1px solid var(--line);border-radius:12px;padding:18px;display:none}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:26px}
+  .grid .card{margin-top:0} .grid h3{margin:0 0 8px;color:var(--acc);font-size:17px} .grid p{color:var(--mut);margin:0;line-height:1.5;font-size:15px}
+  footer{color:var(--mut);font-size:14px;margin-top:36px;line-height:1.7} a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">MERRY SHIPMAS · FETCH.AI TRACK</span>
+  <h1>Santa's <em>Companion Studio</em></h1>
+  <p class="sub">Hire a companion-avatar agent that turns a creator's raw idea into a
+  ready-to-post short-video plan and script — hooks, a timed voiceover, an avatar
+  cue sheet, caption and checklist, in one reply.</p>
+
+  <div class="card">
+    <label for="idea">Try the job it does — give it an idea</label>
+    <textarea id="idea">a grey wolf Live2D companion reviews my morning coffee</textarea>
+    <br>
+    <button onclick="run()">Generate my production pack</button>
+    <button class="ghost" onclick="copyPack()">Copy pack</button>
+    <pre id="out"></pre>
+    <p style="color:var(--mut);font-size:14px">This page runs the same pack generator as the live agent's
+    built-in fallback. The hireable version lives on ASI:One / Agentverse and upgrades
+    the pack with the ASI:One model.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h3>🎯 One clear job</h3><p>Idea in → production pack out. No blank-page scripting, no guessing the first 3 seconds.</p></div>
+    <div class="card"><h3>🐺 Built for avatar creators</h3><p>Every beat ships with expression and gesture cues for a Live2D-style companion.</p></div>
+    <div class="card"><h3>🤖 Live on ASI:One</h3><p>Chat Protocol agent on Agentverse — discoverable and hireable from ASI:One chat.</p></div>
+  </div>
+
+  <footer>
+    Built solo for Merry Shipmas (Dec 12–19) · Fetch.ai “Hire Your Next Agent” + Shelled AI Power-Up.<br>
+    Agent: <span id="agent-link">ASI:One / Agentverse handle — publishing this week</span>
+  </footer>
+</div>
+<script>
+function clean(s){return s.replace(/\s+/g,' ').trim().slice(0,180)||'my daily life as an independent creator'}
+function pack(raw){const idea=clean(raw);return `🎬 Santa's Companion Studio — production pack
+Idea: ${idea}
+
+1) Hooks (pick one, say it in the first 3 seconds)
+   1. "Nobody tells you this about ${idea} — watch till the end."
+   2. "I tried ${idea} for 7 days. Day 7 surprised me."
+   3. "Stop scrolling if ${idea} is your thing. This took me 10 minutes."
+
+2) Timed voiceover script (30–45s, vertical 9:16)
+   [0–3s]   Hook: deliver hook #1 looking straight at camera.
+   [3–15s]  Setup: one sentence on the problem, one on what you did.
+   [15–35s] Payoff: show the result / the three steps, fastest cut first.
+   [35–45s] Close: "Follow for day 2 — would you try this?"
+
+3) Avatar cue sheet (Live2D companion)
+   [0–3s]   Surprised eyes + head tilt toward camera.
+   [3–15s]  Thinking nod, eyes glance up-left, small smile.
+   [15–35s] Happy bounce on each step; point at on-screen text.
+   [35–45s] Warm smile + wave; hold 1s for the end card.
+
+4) Caption (ready to paste)
+   ${idea} — but make it a 40-second story 🎄 Day 2 tomorrow?
+   #ShortVideo #CreatorTips #AIAvatar #BuildInPublic #MerryShipmas
+
+5) Posting checklist
+   ☐ Cover text: 3–5 words, biggest font
+   ☐ Pinned comment: one either/or question
+   ☐ Reply to first 5 comments within 1 hour
+   ☐ Post when your audience is awake
+   ☐ Watch: 3-second hold rate first, shares second`}
+function run(){const o=document.getElementById('out');o.textContent=pack(document.getElementById('idea').value);o.style.display='block'}
+function copyPack(){const o=document.getElementById('out');if(o.style.display!=='block')run();navigator.clipboard&&navigator.clipboard.writeText(o.textContent)}
+run();
+</script>
+</body>
+</html>
