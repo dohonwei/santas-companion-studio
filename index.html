@@ -36,7 +36,12 @@
     <textarea id="idea">a grey wolf Live2D companion reviews my morning coffee</textarea>
     <br>
     <button onclick="run()">Generate my production pack</button>
-    <button class="ghost" onclick="copyPack()">Copy pack</button>
+    <button class="ghost" onclick="copyPack()">Copy whole pack</button>
+    <button class="ghost" onclick="regenHooks()">Regenerate hooks only</button>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <label>Tone <select id="tone"><option>cozy</option><option>funny</option><option>bold</option><option>calm</option></select></label>
+      <label>Length <select id="len"><option value="30">30s</option><option value="15">15s</option><option value="60">60s</option></select></label>
+    </div>
     <pre id="out"></pre>
     <p style="color:var(--mut);font-size:14px">This page runs the same pack generator as the live agent's
     built-in fallback. The hireable version lives on ASI:One / Agentverse and upgrades
@@ -56,28 +61,39 @@
 </div>
 <script>
 function clean(s){return s.replace(/\s+/g,' ').trim().slice(0,180)||'my daily life as an independent creator'}
-function pack(raw){const idea=clean(raw);return `🎬 Santa's Companion Studio — production pack
+let hookSeed=0;
+const STOP=new Set('the a an and or of to in on for with my your this that from into about over under'.split(' '));
+const VERB=new Set('reviews review guards guard makes make tries try loves love hates hate meets meet watches watch eats eat cooks cook wraps wrap chases chase helps help teaches teach sings sing dances dance plays play builds build draws draw writes write reads read'.split(' '));
+function details(idea){const w=[...new Set(idea.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(' ').filter(x=>x.length>2&&!STOP.has(x)&&!VERB.has(x)&&!x.endsWith('ing')) )];return [...new Set([...w.slice(0,2),...w.slice(-2)])]}
+function hooksFor(idea,tone){const d=details(idea);const a=d[0]||'this',b=d[d.length-1]||a,c=d[1]||b;const byTone={
+cozy:[[`Come sit with me — ${a}, ${b}, and the part nobody films.`,`I gave my companion one job: judge the ${b}. The verdict was personal.`,`Slow morning, warm ${b}, one tiny surprise at the end.`],[`POV: the ${a} has opinions about your ${b}.`,`Day one of letting ${c} run the morning. It went soft, then strange.`,`Save this for a quiet minute: ${a} meets ${b}.`]],
+funny:[[`I asked my companion about ${b}. It filed a formal complaint.`,`Rating the ${b} until the ${a} stages an intervention.`,`Nobody warned me ${c} had a whole personality.`],[`Three seconds in, the ${b} already betrayed me.`,`POV: ${a} reviews ${b} like a disappointed parent.`,`I tried ${idea} so you can watch it go sideways safely.`]],
+bold:[[`Stop scrolling: ${a} plus ${b} should not work. It does.`,`I tested ${idea} for 7 days. Day 7 changed the rule.`,`The ${b} trick creators keep gatekeeping — watch the last 3 seconds.`],[`Unpopular take: your ${b} routine is missing ${a}.`,`${c}, but make it a challenge. Loser apologises on camera.`,`Three ${b} mistakes, one fix, no fluff.`]],
+calm:[[`Breathe in. ${a}, ${b}, and nothing to rush.`,`A quiet minute with ${idea} — start to finish, no noise.`,`Let the ${b} wait. First, notice the ${c}.`],[`Slow version: ${idea}, one gentle step at a time.`,`Morning light, ${b}, and a companion who never hurries you.`,`Save this for when the day gets loud: ${a} and ${b}.`]]};
+const sets=byTone[tone]||byTone.cozy;return sets[hookSeed%sets.length]}
+function beats(len){return {'15':[[0,3],[3,8],[8,13],[13,15]],'30':[[0,3],[3,12],[12,25],[25,30]],'60':[[0,3],[3,20],[20,50],[50,60]]}[len]||[[0,3],[3,12],[12,25],[25,30]]}
+function pack(raw){const idea=clean(raw);const tone=document.getElementById('tone')?.value||'cozy';const len=document.getElementById('len')?.value||'30';const h=hooksFor(idea,tone);const t=beats(len).map(x=>`${x[0]}–${x[1]}s`);return `🎬 Santa's Companion Studio — production pack
 Idea: ${idea}
 
 1) Hooks (pick one, say it in the first 3 seconds)
-   1. "Nobody tells you this about ${idea} — watch till the end."
-   2. "I tried ${idea} for 7 days. Day 7 surprised me."
-   3. "Stop scrolling if ${idea} is your thing. This took me 10 minutes."
+   1. "${h[0]}"
+   2. "${h[1]}"
+   3. "${h[2]}"
 
-2) Timed voiceover script (30–45s, vertical 9:16)
+2) Timed voiceover script (${len}s, ${tone} tone, vertical 9:16)
    [0–3s]   Hook: deliver hook #1 looking straight at camera.
-   [3–15s]  Setup: one sentence on the problem, one on what you did.
-   [15–35s] Payoff: show the result / the three steps, fastest cut first.
-   [35–45s] Close: "Follow for day 2 — would you try this?"
+   [${t[1]}]  Setup: one sentence on the problem, one on what you did.
+   [${t[2]}] Payoff: show the result / the three steps, fastest cut first.
+   [${t[3]}] Close: "Follow for day 2 — would you try this?"
 
 3) Avatar cue sheet (Live2D companion)
    [0–3s]   Surprised eyes + head tilt toward camera.
-   [3–15s]  Thinking nod, eyes glance up-left, small smile.
-   [15–35s] Happy bounce on each step; point at on-screen text.
-   [35–45s] Warm smile + wave; hold 1s for the end card.
+   [${t[1]}]  Thinking nod, eyes glance up-left, small smile.
+   [${t[2]}] Happy bounce on each step; point at on-screen text.
+   [${t[3]}] Warm smile + wave; hold 1s for the end card.
 
 4) Caption (ready to paste)
-   ${idea} — but make it a 40-second story 🎄 Day 2 tomorrow?
+   ${idea} — but make it a ${len}-second story 🎄 Day 2 tomorrow?
    #ShortVideo #CreatorTips #AIAvatar #BuildInPublic #MerryShipmas
 
 5) Posting checklist
@@ -87,6 +103,7 @@ Idea: ${idea}
    ☐ Post when your audience is awake
    ☐ Watch: 3-second hold rate first, shares second`}
 function run(){const o=document.getElementById('out');o.textContent=pack(document.getElementById('idea').value);o.style.display='block'}
+function regenHooks(){hookSeed++;run()}
 function copyPack(){const o=document.getElementById('out');if(o.style.display!=='block')run();navigator.clipboard&&navigator.clipboard.writeText(o.textContent)}
 run();
 </script>
