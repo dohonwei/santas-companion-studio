@@ -12,3 +12,7 @@ Built for **Merry Shipmas** (Fetch.ai "Hire Your Next Agent" track + Shelled AI 
   generator so it never returns empty-handed.
 - `index.html` — public demo page mirroring the same job in the browser:
   https://dohonwei.github.io/santas-companion-studio/
+  Tone/length controls, regenerate-hooks-only, copy whole pack or copy each
+  section (hooks / script / caption / checklist) separately. Hooks and script
+  lines are built from a short subject + topic phrase extracted from the idea,
+  not by pasting the whole sentence.

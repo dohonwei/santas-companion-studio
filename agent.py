@@ -37,7 +37,7 @@ Always reply in the user's language, in exactly this structure:
 3) An avatar cue sheet: for each beat, the facial expression / gesture for a Live2D-style companion avatar.
 4) A ready-to-paste caption plus 5 hashtags.
 5) A 5-item posting checklist (cover text, pinned comment, reply prompt, best posting window, one metric to watch).
-Be concrete and specific to the idea. Never ask clarifying questions; make the best call and deliver the pack."""
+Be concrete and specific to the idea: extract a short subject and object/topic phrase and build hooks and script lines around them; never paste the user's whole sentence into a hook. In the avatar cue sheet, add one line on what the creator needs to bring (avatar model or character image, preferred voice, optional prop photo). Never ask clarifying questions; make the best call and deliver the pack."""
 
 
 def create_text_chat(text: str, end_session: bool = False) -> ChatMessage:
@@ -58,38 +58,73 @@ def _clean_idea(text: str) -> str:
     return idea[:180] or "my daily life as an independent creator"
 
 
+_STOP = set("the a an and or of to in on for with my your this that from into about over under too very really just then than it its is are was were be been at by as".split())
+_VERB = set("reviews review guards guard makes make tries try loves love hates hate meets meet watches watch eats eat cooks cook wraps wrap tapes tape chases chase helps help teaches teach sings sing dances dance plays play builds build draws draw writes write reads read judges judge rates rate opens open finds find brings bring takes take gives give shows show tells tell asks ask learns learn wants want needs need starts start goes go gets get becomes become".split())
+_ADVERB = set("fast quickly slowly happily sadly suddenly finally together apart away back up down out off".split())
+
+
+def _content(words):
+    return [w for w in words if len(w) > 1 and w not in _STOP and w not in _VERB
+            and w not in _ADVERB and (not w.endswith("ing") or w in {"morning", "cooking", "evening"})]
+
+
+def _parse_idea(idea):
+    words = re.sub(r"[^a-z0-9 ]", " ", re.sub(r"['’]s\b", "", idea.lower())).split()
+    vi = next((i for i, w in enumerate(words) if i > 0 and w in _VERB), -1)
+    if vi > 0:
+        subject = " ".join(_content(words[:vi])[:2])
+        object_ = " ".join(_content(words[vi + 1:])[-2:])
+        if not object_ and words[-1] != words[vi]:
+            object_ = words[-1]
+    elif "with" in words:
+        wi = words.index("with")
+        object_ = " ".join(_content(words[:wi])[-2:])
+        subject = " ".join(_content(words[wi + 1:])[:2])
+    else:
+        c = _content(words)
+        subject = " ".join(c[:2])
+        object_ = " ".join(c[-2:]) if len(c) >= 4 else (c[2] if len(c) > 2 else "")
+    if not subject or subject in {"i", "me", "we", "you"}:
+        subject = "companion"
+    if not object_ or object_ == subject:
+        object_ = "big moment"
+    return subject, object_
+
+
 def fallback_pack(text: str) -> str:
     """Deterministic production pack. Guarantees a useful answer even if the
     LLM endpoint is unavailable during judging."""
     idea = _clean_idea(text)
+    s, o = _parse_idea(idea)
     return f"""🎬 Santa's Companion Studio — production pack
 Idea: {idea}
 
 1) Hooks (pick one, say it in the first 3 seconds)
-   1. "Nobody tells you this about {idea} — watch till the end."
-   2. "I tried {idea} for 7 days. Day 7 surprised me."
-   3. "Stop scrolling if {idea} is your thing. This took me 10 minutes."
+   1. "I asked the {s} about the {o}. It filed a formal complaint."
+   2. "Rating the {o} until the {s} stages an intervention."
+   3. "Nobody warned me the {s} had a whole personality."
 
 2) Timed voiceover script (30–45s, vertical 9:16)
-   [0–3s]  Hook: deliver hook #1 looking straight at camera.
-   [3–15s] Setup: one sentence on the problem, one on what you did about "{idea}".
-   [15–35s] Payoff: show the result / the three steps, fastest cut first.
-   [35–45s] Close: "Follow for day 2 — and tell me in the comments: would you try this?"
+   [0–3s]  Hook: "I asked the {s} about the {o}. It filed a formal complaint."
+   [3–15s] Setup: "Meet the {s}. Today is all about the {o} — here is the small moment that made it worth filming."
+   [15–35s] Payoff: "Show it in three beats: the {s} notices the {o}, the plan wobbles, then the payoff lands. Fastest cut first, final reaction held."
+   [35–45s] Close: "Follow for day 2 — team {s} or team {o}?"
 
 3) Avatar cue sheet (Live2D companion)
-   [0–3s]  Surprised eyes + head tilt toward camera.
-   [3–15s] Thinking nod, eyes glance up-left, small smile.
-   [15–35s] Happy bounce on each step; point gesture at on-screen text.
+   [0–3s]  Surprised eyes + head tilt toward camera as the {o} appears.
+   [3–15s] Thinking nod, eyes glance toward the {o}, small smile.
+   [15–35s] Happy bounce on each beat; point at the {o} and on-screen text.
    [35–45s] Warm smile + wave; hold 1s for the end card.
+   You bring: your avatar model or a clear character image, your preferred voice, and (optional) a photo of the {o}. This pack gives you the words and cues; record or generate the final clip in your usual video tool.
 
 4) Caption (ready to paste)
-   {idea} — but make it a 40-second story 🎄 Full breakdown in the video. Day 2 tomorrow?
+   The {s} meets the {o} — in 40 seconds 🎄 Day 2 tomorrow?
    #ShortVideo #CreatorTips #AIAvatar #BuildInPublic #MerryShipmas
 
 5) Posting checklist
-   ☐ Cover text: 3–5 words, biggest font, no face overlap
-   ☐ Pinned comment: ask one either/or question
-   ☐ Reply to the first 5 comments within 1 hour
+   ☐ Cover text: "{s} vs {o}" in the biggest font
+   ☐ Pinned comment: "Team {s} or team {o}?"
+   ☐ Reply to first 5 comments within 1 hour
    ☐ Post when your audience is awake (check analytics, not vibes)
    ☐ Watch: 3-second hold rate first, shares second"""
 

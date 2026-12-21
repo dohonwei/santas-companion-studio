@@ -38,6 +38,13 @@
     <button onclick="run()">Generate my production pack</button>
     <button class="ghost" onclick="copyPack()">Copy whole pack</button>
     <button class="ghost" onclick="regenHooks()">Regenerate hooks only</button>
+    <div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="ghost" style="margin-left:0" onclick="copySection('hooks')">Copy hooks</button>
+      <button class="ghost" style="margin-left:0" onclick="copySection('script')">Copy script</button>
+      <button class="ghost" style="margin-left:0" onclick="copySection('caption')">Copy caption</button>
+      <button class="ghost" style="margin-left:0" onclick="copySection('checklist')">Copy checklist</button>
+      <span id="copyStatus" aria-live="polite" style="color:var(--acc);font-size:14px"></span>
+    </div>
     <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
       <label>Tone <select id="tone"><option>cozy</option><option>funny</option><option>bold</option><option>calm</option></select></label>
       <label>Length <select id="len"><option value="30">30s</option><option value="15">15s</option><option value="60">60s</option></select></label>
@@ -62,49 +69,134 @@
 <script>
 function clean(s){return s.replace(/\s+/g,' ').trim().slice(0,180)||'my daily life as an independent creator'}
 let hookSeed=0;
-const STOP=new Set('the a an and or of to in on for with my your this that from into about over under'.split(' '));
-const VERB=new Set('reviews review guards guard makes make tries try loves love hates hate meets meet watches watch eats eat cooks cook wraps wrap chases chase helps help teaches teach sings sing dances dance plays play builds build draws draw writes write reads read'.split(' '));
-function details(idea){const w=[...new Set(idea.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(' ').filter(x=>x.length>2&&!STOP.has(x)&&!VERB.has(x)&&!x.endsWith('ing')) )];return [...new Set([...w.slice(0,2),...w.slice(-2)])]}
-function hooksFor(idea,tone){const d=details(idea);const a=d[0]||'this',b=d[d.length-1]||a,c=d[1]||b;const byTone={
-cozy:[[`Come sit with me — ${a}, ${b}, and the part nobody films.`,`I gave my companion one job: judge the ${b}. The verdict was personal.`,`Slow morning, warm ${b}, one tiny surprise at the end.`],[`POV: the ${a} has opinions about your ${b}.`,`Day one of letting ${c} run the morning. It went soft, then strange.`,`Save this for a quiet minute: ${a} meets ${b}.`]],
-funny:[[`I asked my companion about ${b}. It filed a formal complaint.`,`Rating the ${b} until the ${a} stages an intervention.`,`Nobody warned me ${c} had a whole personality.`],[`Three seconds in, the ${b} already betrayed me.`,`POV: ${a} reviews ${b} like a disappointed parent.`,`I tried ${idea} so you can watch it go sideways safely.`]],
-bold:[[`Stop scrolling: ${a} plus ${b} should not work. It does.`,`I tested ${idea} for 7 days. Day 7 changed the rule.`,`The ${b} trick creators keep gatekeeping — watch the last 3 seconds.`],[`Unpopular take: your ${b} routine is missing ${a}.`,`${c}, but make it a challenge. Loser apologises on camera.`,`Three ${b} mistakes, one fix, no fluff.`]],
-calm:[[`Breathe in. ${a}, ${b}, and nothing to rush.`,`A quiet minute with ${idea} — start to finish, no noise.`,`Let the ${b} wait. First, notice the ${c}.`],[`Slow version: ${idea}, one gentle step at a time.`,`Morning light, ${b}, and a companion who never hurries you.`,`Save this for when the day gets loud: ${a} and ${b}.`]]};
-const sets=byTone[tone]||byTone.cozy;return sets[hookSeed%sets.length]}
+let lastSections={};
+const STOP=new Set('the a an and or of to in on for with my your this that from into about over under too very really just then than it its is are was were be been at by as'.split(' '));
+const VERB=new Set('reviews review guards guard makes make tries try loves love hates hate meets meet watches watch eats eat cooks cook wraps wrap tapes tape chases chase helps help teaches teach sings sing dances dance plays play builds build draws draw writes write reads read judges judge rates rate opens open finds find brings bring takes take gives give shows show tells tell asks ask learns learn wants want needs need starts start goes go gets get becomes become'.split(' '));
+const ADVERB=new Set('fast quickly slowly happily sadly suddenly finally together apart away back up down out off'.split(' '));
+function words(idea){return idea.toLowerCase().replace(/['’]s\b/g,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean)}
+function content(list){return list.filter(w=>w.length>1&&!STOP.has(w)&&!VERB.has(w)&&!ADVERB.has(w)&&(!w.endsWith('ing')||['morning','cooking','evening'].includes(w)))}
+function parseIdea(idea){
+  const w=words(idea);
+  const vi=w.findIndex((x,i)=>i>0&&VERB.has(x));
+  let subject,object;
+  if(vi>0){
+    subject=content(w.slice(0,vi)).slice(0,2).join(' ');
+    object=content(w.slice(vi+1)).slice(-2).join(' ');
+  }else if(w.includes('with')){
+    const wi=w.indexOf('with');
+    object=content(w.slice(0,wi)).slice(-2).join(' ');
+    subject=content(w.slice(wi+1)).slice(0,2).join(' ');
+  }else{
+    const c=content(w);
+    subject=c.slice(0,2).join(' ');
+    object=c.length>=4?c.slice(-2).join(' '):(c[2]||'');
+  }
+  if(!subject||/^(i|me|we|you)$/.test(subject))subject='companion';
+  if(!object&&vi>0&&w[w.length-1]!==w[vi])object=w[w.length-1];
+  if(!object||object===subject)object='big moment';
+  return {subject,object};
+}
+function hooksFor(idea,tone){
+  const {subject:s,object:o}=parseIdea(idea);
+  const byTone={
+  cozy:[
+    [`Come sit with me — the ${s} has thoughts about the ${o}.`,
+     `I gave the ${s} one job: judge the ${o}. The verdict was personal.`,
+     `A quiet moment with the ${s}, the ${o}, and one tiny surprise.`],
+    [`POV: the ${s} has been waiting all morning for the ${o}.`,
+     `Day one of letting the ${s} run things. It started soft, then got strange.`,
+     `Save this for a quiet minute: the ${s} meets the ${o}.`]],
+  funny:[
+    [`I asked the ${s} about the ${o}. It filed a formal complaint.`,
+     `Rating the ${o} until the ${s} stages an intervention.`,
+     `Nobody warned me the ${s} had a whole personality.`],
+    [`Three seconds in, the ${o} had already betrayed the ${s}.`,
+     `POV: the ${s} reviews the ${o} like a disappointed parent.`,
+     `The ${s} took one look at the ${o} and made it everyone's problem.`]],
+  bold:[
+    [`Stop scrolling: the ${s} plus the ${o} should not work. It does.`,
+     `I gave the ${s} seven days with the ${o}. Day seven changed the rule.`,
+     `The ${o} trick creators keep gatekeeping — watch the last 3 seconds.`],
+    [`Unpopular take: your ${o} routine is missing a ${s}.`,
+     `The ${s}, the ${o}, one challenge. Loser apologises on camera.`,
+     `Three ${o} mistakes, one fix, no fluff.`]],
+  calm:[
+    [`Breathe in. The ${s}, the ${o}, and nothing to rush.`,
+     `A quiet minute with the ${s} and the ${o}, start to finish.`,
+     `Let the ${o} wait. First, notice the ${s}.`],
+    [`Slow version: the ${s} meets the ${o}, one gentle step at a time.`,
+     `Morning light, the ${o}, and a ${s} who never hurries you.`,
+     `Save this for when the day gets loud: the ${s} and the ${o}.`]]};
+  const sets=byTone[tone]||byTone.cozy;
+  return sets[hookSeed%sets.length];
+}
 function beats(len){return {'15':[[0,3],[3,8],[8,13],[13,15]],'30':[[0,3],[3,12],[12,25],[25,30]],'60':[[0,3],[3,20],[20,50],[50,60]]}[len]||[[0,3],[3,12],[12,25],[25,30]]}
-function pack(raw){const idea=clean(raw);const tone=document.getElementById('tone')?.value||'cozy';const len=document.getElementById('len')?.value||'30';const h=hooksFor(idea,tone);const t=beats(len).map(x=>`${x[0]}–${x[1]}s`);return `🎬 Santa's Companion Studio — production pack
-Idea: ${idea}
-
-1) Hooks (pick one, say it in the first 3 seconds)
+function scriptLines(idea,tone,len){
+  const {subject:s,object:o}=parseIdea(idea);
+  const setup={
+    cozy:`Meet the ${s}. Today is all about the ${o} — here is the small moment that made it worth filming.`,
+    funny:`So the ${s} took one look at the ${o} and immediately made it everyone's problem.`,
+    bold:`Here is the test: can the ${s} handle the ${o} without the usual routine falling apart?`,
+    calm:`This is the ${s}, and this is the ${o}. No rush — we will take it one step at a time.`}[tone];
+  const payoff=len==='15'
+    ?`First look, turning point, final reaction: show the ${s} with the ${o} in three quick cuts, best frame last.`
+    :len==='60'
+    ?`Walk through it in three beats: the ${s} notices the ${o}, tries the obvious approach, then lands on the moment viewers will replay. Hold the final reaction for a full second.`
+    :`Show it in three beats: the ${s} notices the ${o}, the plan wobbles, then the payoff lands. Fastest cut first, final reaction held.`;
+  return {setup,payoff,close:`Follow for day 2 — team ${s} or team ${o}?`};
+}
+function pack(raw){
+  const idea=clean(raw);
+  const tone=document.getElementById('tone')?.value||'cozy';
+  const len=document.getElementById('len')?.value||'30';
+  const h=hooksFor(idea,tone);
+  const {subject:s,object:o}=parseIdea(idea);
+  const lines=scriptLines(idea,tone,len);
+  const t=beats(len).map(x=>`${x[0]}–${x[1]}s`);
+  const hooks=`1) Hooks (pick one, say it in the first 3 seconds)
    1. "${h[0]}"
    2. "${h[1]}"
-   3. "${h[2]}"
-
-2) Timed voiceover script (${len}s, ${tone} tone, vertical 9:16)
-   [0–3s]   Hook: deliver hook #1 looking straight at camera.
-   [${t[1]}]  Setup: one sentence on the problem, one on what you did.
-   [${t[2]}] Payoff: show the result / the three steps, fastest cut first.
-   [${t[3]}] Close: "Follow for day 2 — would you try this?"
-
-3) Avatar cue sheet (Live2D companion)
-   [0–3s]   Surprised eyes + head tilt toward camera.
-   [${t[1]}]  Thinking nod, eyes glance up-left, small smile.
-   [${t[2]}] Happy bounce on each step; point at on-screen text.
+   3. "${h[2]}"`;
+  const script=`2) Timed voiceover script (${len}s, ${tone} tone, vertical 9:16)
+   [0–3s]   Hook: "${h[0]}"
+   [${t[1]}]  Setup: "${lines.setup}"
+   [${t[2]}] Payoff: "${lines.payoff}"
+   [${t[3]}] Close: "${lines.close}"`;
+  const avatar=`3) Avatar cue sheet (Live2D companion)
+   [0–3s]   Surprised eyes + head tilt toward camera as the ${o} appears.
+   [${t[1]}]  Thinking nod, eyes glance toward the ${o}, small smile.
+   [${t[2]}] Happy bounce on each beat; point at the ${o} and on-screen text.
    [${t[3]}] Warm smile + wave; hold 1s for the end card.
-
-4) Caption (ready to paste)
-   ${idea} — but make it a ${len}-second story 🎄 Day 2 tomorrow?
-   #ShortVideo #CreatorTips #AIAvatar #BuildInPublic #MerryShipmas
-
-5) Posting checklist
-   ☐ Cover text: 3–5 words, biggest font
-   ☐ Pinned comment: one either/or question
+   You bring: your avatar model or a clear character image, your preferred voice, and (optional) a photo of the ${o}. This pack gives you the words and cues; record or generate the final clip in your usual video tool.`;
+  const caption=`4) Caption (ready to paste)
+   The ${s} meets the ${o} — in ${len} seconds 🎄 Day 2 tomorrow?
+   #ShortVideo #CreatorTips #AIAvatar #BuildInPublic #MerryShipmas`;
+  const checklist=`5) Posting checklist
+   ☐ Cover text: "${s} vs ${o}" in the biggest font
+   ☐ Pinned comment: "Team ${s} or team ${o}?"
    ☐ Reply to first 5 comments within 1 hour
    ☐ Post when your audience is awake
-   ☐ Watch: 3-second hold rate first, shares second`}
+   ☐ Watch: 3-second hold rate first, shares second`;
+  lastSections={hooks,script,caption,checklist};
+  return `🎬 Santa's Companion Studio — production pack
+Idea: ${idea}
+
+${hooks}
+
+${script}
+
+${avatar}
+
+${caption}
+
+${checklist}`;
+}
 function run(){const o=document.getElementById('out');o.textContent=pack(document.getElementById('idea').value);o.style.display='block'}
 function regenHooks(){hookSeed++;run()}
-function copyPack(){const o=document.getElementById('out');if(o.style.display!=='block')run();navigator.clipboard&&navigator.clipboard.writeText(o.textContent)}
+function copied(label){const el=document.getElementById('copyStatus');if(el)el.textContent=label+' copied ✓'}
+function copyText(text,label){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>copied(label)).catch(()=>copied(label))}else{copied(label)}}
+function copyPack(){const o=document.getElementById('out');if(o.style.display!=='block')run();copyText(o.textContent,'Whole pack')}
+function copySection(name){const o=document.getElementById('out');if(o.style.display!=='block'||!lastSections[name])run();copyText(lastSections[name]||o.textContent,name[0].toUpperCase()+name.slice(1))}
 run();
 </script>
 </body>
